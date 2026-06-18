@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Book Catalog — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script>
+  (function(){
+    if(!localStorage.getItem('token')){ location.replace('/login'); }
+  })();
+</script>
+<style>
+  /* ── Filter bar ── */
+  .filter-bar{background:var(--card-solid);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;box-shadow:var(--shadow-sm);}
+  .filter-bar input,.filter-bar select{padding:.55rem .85rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);font-family:inherit;font-size:.9rem;background:#fafcfb;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;}
+  .filter-bar input{flex:1;min-width:180px;}
+  .filter-bar input:focus,.filter-bar select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,155,110,.12);}
+  /* ── Stats bar ── */
+  .books-meta{font-size:.83rem;color:var(--muted);margin-bottom:.85rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+  .books-meta strong{color:var(--text);}
+  /* ── Book grid ── */
+  .book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;}
+  .book-card{background:var(--card-solid);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.55rem;box-shadow:var(--shadow-sm);transition:all .25s var(--ease-out);position:relative;overflow:hidden;}
+  .book-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--primary-dark));opacity:0;transition:opacity .25s;}
+  .book-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--border-strong);}
+  .book-card:hover::before{opacity:1;}
+  .book-card.unavailable{opacity:.75;}
+  .book-card.unavailable::before{background:linear-gradient(90deg,var(--danger),#f43f5e);}
+  .book-title{font-size:.97rem;font-weight:700;color:var(--text);line-height:1.35;margin:0;}
+  .book-author{font-size:.82rem;color:var(--muted);margin:0;}
+  .book-meta{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.1rem;}
+  .book-tag{font-size:.7rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;background:var(--primary-light);color:var(--primary-dark);}
+  .book-tag.branch{background:#eff6ff;color:#1d4ed8;}
+  .book-tag.shelf{background:#fafafa;color:var(--muted);border:1px solid var(--border);}
+  .book-footer{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:.65rem;border-top:1px solid var(--border);gap:.5rem;}
+  .book-footer .qr-btn{font-size:.75rem;padding:.25rem .6rem;}
+  /* ── Pagination ── */
+  .pagination{display:flex;align-items:center;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap;font-size:.85rem;}
+  .pagination .pg-btn{padding:.35rem .8rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--card-solid);color:var(--text);font-family:inherit;font-size:.84rem;cursor:pointer;transition:all .2s;}
+  .pagination .pg-btn:hover:not(:disabled){background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark);}
+  .pagination .pg-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .pagination .pg-btn:disabled{opacity:.4;cursor:not-allowed;}
+  /* ── Empty / error state ── */
+  .empty-state{text-align:center;padding:3rem 1rem;color:var(--muted);}
+  .empty-state .icon{font-size:3rem;margin-bottom:.75rem;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks"></nav>
+</header>
+
+<main class="container">
+  <section class="welcome">
+    <h1>📚 Book Catalog</h1>
+    <p class="muted">Browse and search the full library collection.</p>
+  </section>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="Search title, author, ISBN…"/>
+    <select id="categoryFilter"><option value="">All Categories</option></select>
+    <select id="branchFilter"><option value="">All Branches</option></select>
+    <select id="availFilter">
+      <option value="">All Status</option>
+      <option value="1">Available Only</option>
+      <option value="0">Issued Only</option>
+    </select>
+    <button class="btn-primary" id="searchBtn" style="padding:.55rem 1.1rem;white-space:nowrap">🔍 Search</button>
+    <button class="btn-ghost" id="clearBtn" style="padding:.55rem .9rem">✕ Clear</button>
+  </div>
+
+  <!-- Meta row -->
+  <div class="books-meta">
+    <span id="booksCountLabel">Loading…</span>
+    <span id="availableCountLabel"></span>
+  </div>
+
+  <!-- Book grid -->
+  <div id="bookGrid" class="book-grid"></div>
+
+  <!-- Pagination -->
+  <div class="pagination" id="pagination"></div>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+(async () => {
+  requireAuth();
+  renderNav('books');
+
+  const PAGE_SIZE = 24;
+  let allBooks   = [];
+  let filtered   = [];
+  let currentPage = 1;
+
+  // ── Load filters ────────────────────────────────────────────────
+  try {
+    const [catsData, brData] = await Promise.all([
+      api('/api/books/categories'),
+      api('/api/branches'),
+    ]);
+    const catSel = document.getElementById('categoryFilter');
+    (catsData.categories || []).forEach(c => {
+      const o = document.createElement('option');
+      o.value = c; o.textContent = c; catSel.appendChild(o);
+    });
+    const brSel = document.getElementById('branchFilter');
+    (brData.branches || []).forEach(b => {
+      const o = document.createElement('option');
+      o.value = b.branch_id; o.textContent = b.name; brSel.appendChild(o);
+    });
+  } catch(e) { /* non-fatal */ }
+
+  // ── Fetch all books (with optional filters sent to API) ──────────
+  async function fetchBooks() {
+    const search   = document.getElementById('searchInput').value.trim();
+    const category = document.getElementById('categoryFilter').value;
+    const branch   = document.getElementById('branchFilter').value;
+
+    document.getElementById('bookGrid').innerHTML =
+      '<div class="empty-state"><div class="icon">⏳</div><p>Loading catalog…</p></div>';
+    document.getElementById('booksCountLabel').textContent = 'Loading…';
+    document.getElementById('pagination').innerHTML = '';
+
+    try {
+      let url = '/api/books?';
+      if (search)   url += `search=${encodeURIComponent(search)}&`;
+      if (category) url += `category=${encodeURIComponent(category)}&`;
+      if (branch)   url += `branch_id=${branch}&`;
+
+      const d = await api(url);
+      allBooks = d.books || [];
+      currentPage = 1;
+      applyLocalFilters();
+    } catch(e) {
+      document.getElementById('bookGrid').innerHTML =
+        `<div class="empty-state" style="color:var(--danger)">
+           <div class="icon">⚠️</div>
+           <p><strong>Error loading books</strong></p>
+           <p style="font-size:.85rem">${e.message}</p>
+         </div>`;
+      document.getElementById('booksCountLabel').textContent = 'Error';
+    }
+  }
+
+  // ── Apply availability filter client-side ─────────────────────────
+  function applyLocalFilters() {
+    const avail = document.getElementById('availFilter').value;
+    if (avail === '1')      filtered = allBooks.filter(b => b.is_available);
+    else if (avail === '0') filtered = allBooks.filter(b => !b.is_available);
+    else                    filtered = [...allBooks];
+    currentPage = 1;
+    renderPage();
+  }
+
+  // ── Render current page ───────────────────────────────────────────
+  function renderPage() {
+    const total     = filtered.length;
+    const totalPages = Math.ceil(total / PAGE_SIZE) || 1;
+    const start     = (currentPage - 1) * PAGE_SIZE;
+    const pageBooks = filtered.slice(start, start + PAGE_SIZE);
+
+    const available = allBooks.filter(b => b.is_available).length;
+    document.getElementById('booksCountLabel').innerHTML =
+      `Showing <strong>${pageBooks.length}</strong> of <strong>${total}</strong> books`;
+    document.getElementById('availableCountLabel').innerHTML =
+      `<span style="color:var(--primary);font-weight:600">${available} available</span>` +
+      ` · ${allBooks.length - available} issued`;
+
+    const grid = document.getElementById('bookGrid');
+    if (pageBooks.length === 0) {
+      grid.innerHTML =
+        '<div class="empty-state" style="grid-column:1/-1">' +
+        '<div class="icon">📭</div><p>No books match your search.</p></div>';
+    } else {
+      grid.innerHTML = pageBooks.map(b => {
+        const avail = b.is_available;
+        return `
+          <div class="book-card${avail ? '' : ' unavailable'}">
+            <p class="book-title">${esc(b.title)}</p>
+            <p class="book-author">${esc(b.author)}</p>
+            <div class="book-meta">
+              <span class="book-tag">${esc(b.category)}</span>
+              <span class="book-tag branch">${esc(b.branch_name || '—')}</span>
+              ${b.shelf_location ? `<span class="book-tag shelf">${esc(b.shelf_location)}</span>` : ''}
+            </div>
+            <div class="book-footer">
+              <span class="badge ${avail ? 'returned' : 'issued'}" style="font-size:.78rem">
+                ${avail ? '✅ Available' : '❌ Issued'}
+              </span>
+              <a href="/api/books/${b.book_id}/qr.png" target="_blank"
+                 class="btn-ghost qr-btn">📷 QR</a>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Pagination
+    renderPagination(totalPages);
+  }
+
+  function renderPagination(totalPages) {
+    const pg = document.getElementById('pagination');
+    if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+    let html = `<button class="pg-btn" onclick="goPage(${currentPage-1})"
+                  ${currentPage===1?'disabled':''}>← Prev</button>`;
+
+    // Show up to 7 page buttons with ellipsis
+    const range = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (i===1 || i===totalPages || (i>=currentPage-2 && i<=currentPage+2)) range.push(i);
+      else if (range[range.length-1] !== '…') range.push('…');
+    }
+    range.forEach(p => {
+      if (p === '…') {
+        html += `<span style="color:var(--muted);padding:0 .25rem">…</span>`;
+      } else {
+        html += `<button class="pg-btn${p===currentPage?' active':''}"
+                   onclick="goPage(${p})">${p}</button>`;
+      }
+    });
+
+    html += `<button class="pg-btn" onclick="goPage(${currentPage+1})"
+               ${currentPage===totalPages?'disabled':''}>Next →</button>`;
+    html += `<span style="color:var(--muted);margin-left:.25rem">Page ${currentPage}/${totalPages}</span>`;
+    pg.innerHTML = html;
+  }
+
+  window.goPage = (p) => {
+    const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
+    if (p < 1 || p > totalPages) return;
+    currentPage = p;
+    renderPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // ── Wire events ───────────────────────────────────────────────────
+  document.getElementById('searchBtn').addEventListener('click', fetchBooks);
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') fetchBooks();
+  });
+  document.getElementById('categoryFilter').addEventListener('change', fetchBooks);
+  document.getElementById('branchFilter').addEventListener('change', fetchBooks);
+  document.getElementById('availFilter').addEventListener('change', applyLocalFilters);
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    document.getElementById('searchInput').value  = '';
+    document.getElementById('categoryFilter').value = '';
+    document.getElementById('branchFilter').value  = '';
+    document.getElementById('availFilter').value   = '';
+    fetchBooks();
+  });
+
+  // ── Initial load ──────────────────────────────────────────────────
+  fetchBooks();
+})();
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

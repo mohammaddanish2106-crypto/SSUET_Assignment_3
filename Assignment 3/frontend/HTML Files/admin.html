@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Admin Dashboard — SSUET Digital Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    (function(){
+      var t = localStorage.getItem('token');
+      var s = JSON.parse(localStorage.getItem('student') || 'null');
+      if (!t || !s) { location.replace('/login'); return; }
+      if (s.role !== 'admin') { location.replace('/dashboard.html'); }
+    })();
+  </script>
+  <style>
+    /* ── Topbar ── */
+    .admin-topbar{background:linear-gradient(135deg,#0a7a57,#044d36 60%,#032e22);color:#fff;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:200;box-shadow:0 4px 24px rgba(0,0,0,.2);}
+    .topbar-brand{display:flex;align-items:center;gap:.85rem;}
+    .topbar-logo{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);width:40px;height:40px;font-size:.7rem;font-weight:800;border-radius:10px;display:grid;place-items:center;}
+    .topbar-brand strong{font-size:1.08rem;font-weight:700;}
+    .topbar-brand small{display:block;font-size:.7rem;opacity:.7;}
+    .topbar-actions{display:flex;align-items:center;gap:.6rem;}
+    #adminNameBadge{font-size:.82rem;opacity:.8;padding-right:.75rem;border-right:1px solid rgba(255,255,255,.2);}
+    .topbar-actions button{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.22);padding:.45rem 1rem;border-radius:9px;font-size:.84rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;}
+    .topbar-actions button:hover{background:rgba(255,255,255,.24);}
+    #topbarLogout{background:rgba(225,29,72,.22)!important;border-color:rgba(225,29,72,.4)!important;}
+    #topbarLogout:hover{background:rgba(225,29,72,.4)!important;}
+    /* ── Layout ── */
+    .admin-page{max-width:1360px;margin:0 auto;padding:1.75rem 1.75rem 3rem;}
+    .section-heading{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:2rem 0 .85rem;display:flex;align-items:center;gap:.5rem;}
+    .section-heading::after{content:'';flex:1;height:1px;background:var(--border);}
+    /* ── KPI Cards ── */
+    .feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem;}
+    .feature-card{background:var(--card-solid);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem 1.5rem;display:flex;align-items:center;gap:1.1rem;box-shadow:var(--shadow-sm);transition:all .3s var(--ease-out);position:relative;overflow:hidden;}
+    .feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:opacity .3s;}
+    .feature-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);}
+    .feature-card:hover::before{opacity:1;}
+    .feature-card.green .fc-icon{background:var(--primary-light);color:var(--primary-dark);}
+    .feature-card.green::before{background:linear-gradient(90deg,var(--primary),var(--primary-dark));}
+    .feature-card.red .fc-icon{background:#fff1f2;color:var(--danger);}
+    .feature-card.red::before{background:linear-gradient(90deg,var(--danger),#f43f5e);}
+    .feature-card.blue .fc-icon{background:#eff6ff;color:#2563eb;}
+    .feature-card.blue::before{background:linear-gradient(90deg,#3b82f6,#2563eb);}
+    .feature-card.amber .fc-icon{background:#fffbeb;color:#b45309;}
+    .feature-card.amber::before{background:linear-gradient(90deg,#f59e0b,#d97706);}
+    .fc-icon{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;flex-shrink:0;}
+    .fc-body p{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 .25rem;}
+    .fc-body h2{font-size:1.9rem;font-weight:800;margin:0;line-height:1;color:var(--text);}
+    .fc-body small{font-size:.74rem;color:var(--muted);margin-top:.15rem;display:block;}
+    /* ── Panel ── */
+    .panel-box{background:var(--card-solid);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem 1.5rem;box-shadow:var(--shadow-sm);transition:all .3s var(--ease-out);}
+    .panel-box:hover{box-shadow:var(--shadow-md);border-color:var(--border-strong);}
+    .panel-box h3{font-size:.92rem;font-weight:700;color:var(--primary-dark);margin:0 0 1rem;padding-bottom:.6rem;border-bottom:2px solid var(--bg);display:flex;align-items:center;gap:.45rem;}
+    /* ── Dashboard grid ── */
+    .dash-body{display:grid;grid-template-columns:1.6fr 1fr;gap:1.25rem;align-items:start;}
+    .dash-left,.dash-right{display:flex;flex-direction:column;gap:1.25rem;}
+    /* ── Tables ── */
+    .admin-table{width:100%;border-collapse:collapse;font-size:.875rem;}
+    .admin-table th{background:linear-gradient(180deg,#f4faf7,#eef6f2);color:var(--muted);font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;padding:.7rem .85rem;text-align:left;border-bottom:1px solid var(--border);}
+    .admin-table td{padding:.72rem .85rem;border-bottom:1px solid var(--border);vertical-align:middle;}
+    .admin-table tr:last-child td{border-bottom:none;}
+    .admin-table tbody tr:hover td{background:rgba(13,155,110,.04);}
+    .tbl-wrap{overflow-x:auto;border-radius:8px;}
+    /* ── Charts / Bars ── */
+    .bar-item{display:flex;align-items:center;gap:.6rem;font-size:.83rem;padding:.28rem 0;}
+    .bar-lbl{min-width:3.8rem;text-align:right;color:var(--muted);font-size:.78rem;}
+    .bar-track{flex:1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--primary),var(--primary-dark));transition:width .5s var(--ease-out);}
+    .bar-val{min-width:1.8rem;color:var(--muted);font-size:.78rem;}
+    /* ── Rank list ── */
+    .rank-list{display:flex;flex-direction:column;gap:0;}
+    .rank-item{display:flex;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px dashed var(--border);font-size:.85rem;gap:.5rem;}
+    .rank-item:last-child{border-bottom:none;}
+    .rank-num{width:1.4rem;height:1.4rem;border-radius:50%;background:var(--primary-light);color:var(--primary-dark);font-size:.68rem;font-weight:800;display:grid;place-items:center;flex-shrink:0;}
+    .rank-num.top{background:var(--primary);color:#fff;}
+    .rank-title{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .rank-count{color:var(--muted);font-size:.78rem;white-space:nowrap;}
+    /* ── Summary rows ── */
+    .summary-row{display:flex;justify-content:space-between;align-items:center;padding:.72rem 0;border-bottom:1px dashed var(--border);font-size:.88rem;}
+    .summary-row:last-child{border-bottom:none;}
+    .summary-row span{color:var(--muted);}
+    .summary-row strong{font-weight:700;}
+    /* ── Overdue pill ── */
+    .overdue-pill{display:inline-block;padding:.2rem .65rem;border-radius:999px;font-size:.72rem;font-weight:700;background:var(--danger-bg);color:var(--danger);}
+    /* ── Tabs ── */
+    .tab-bar{display:flex;gap:.3rem;border-bottom:2px solid var(--border);overflow-x:auto;margin-bottom:1.5rem;}
+    .tab-btn{background:none;border:none;padding:.65rem 1.15rem;font-family:inherit;font-size:.86rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap;}
+    .tab-btn:hover{color:var(--primary-dark);}
+    .tab-btn.active{color:var(--primary-dark);border-bottom-color:var(--primary);}
+    .tab-content{display:none;}
+    .tab-content.active{display:block;}
+    /* ── Two column layouts ── */
+    .two-col{display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;align-items:start;}
+    .two-col-equal{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start;}
+    /* ── Forms ── */
+    .admin-form label{display:block;font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:.85rem 0 .3rem;}
+    .admin-form label:first-child{margin-top:0;}
+    .admin-form input,.admin-form select{width:100%;padding:.7rem .9rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);font-family:inherit;font-size:.92rem;background:#fafcfb;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;box-sizing:border-box;}
+    .admin-form input:focus,.admin-form select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,155,110,.12);}
+    .admin-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;}
+    .admin-form .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem;}
+    .admin-form .submit-btn{margin-top:1rem;width:auto;padding:.7rem 1.5rem;}
+    .form-msg{font-size:.86rem;margin-top:.55rem;min-height:1.2em;}
+    /* ── Search / filter rows ── */
+    .search-row{display:flex;gap:.7rem;margin-bottom:1rem;}
+    .search-row input{flex:1;padding:.62rem 1rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);font-family:inherit;font-size:.9rem;background:#fafcfb;outline:none;transition:border-color .2s,box-shadow .2s;}
+    .search-row input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,155,110,.1);}
+    .filter-row{display:flex;gap:.7rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap;}
+    .filter-row select{padding:.52rem .85rem;border:1.5px solid var(--border-strong);border-radius:var(--radius-sm);font-family:inherit;font-size:.86rem;background:#fafcfb;color:var(--text);outline:none;}
+    .filter-row label{font-size:.8rem;color:var(--muted);font-weight:600;}
+    /* ── Pagination ── */
+    .pagination{display:flex;align-items:center;gap:.7rem;margin-top:.85rem;font-size:.84rem;flex-wrap:wrap;}
+    .tc{text-align:center;}
+    /* ── Role badge colors ── */
+    .badge.super_admin{background:#ede9fe;color:#7c3aed;}
+    .badge.librarian{background:#dbeafe;color:#1d4ed8;}
+    .badge.staff{background:#fef3c7;color:#92400e;}
+    .badge.active{background:#dcfce7;color:#15803d;}
+    .badge.inactive{background:#fef2f2;color:#b91c1c;}
+    /* ── Responsive ── */
+    @media(max-width:1100px){.feature-grid{grid-template-columns:repeat(2,1fr)}.dash-body,.two-col,.two-col-equal{grid-template-columns:1fr}}
+    @media(max-width:700px){.feature-grid{grid-template-columns:1fr 1fr}.admin-topbar{padding:.85rem 1rem}.admin-page{padding:1rem 1rem 3rem}.admin-form .row2,.admin-form .row3{grid-template-columns:1fr}}
+    @media(max-width:480px){.feature-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header class="admin-topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">SSUET</div>
+    <div><strong>Admin Dashboard</strong><small>SSUET Digital Library — Control Panel</small></div>
+  </div>
+  <div class="topbar-actions">
+    <span id="adminNameBadge"></span>
+    <button id="topbarLogout">Logout</button>
+  </div>
+</header>
+
+<div class="admin-page">
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="overview">📊 Dashboard</button>
+    <button class="tab-btn" data-tab="analytics">📈 Analytics</button>
+    <button class="tab-btn" data-tab="students">👥 Students</button>
+    <button class="tab-btn" data-tab="books">📚 Books</button>
+    <button class="tab-btn" data-tab="admins">🔐 Admins</button>
+    <button class="tab-btn" data-tab="logs">🗂 Logs</button>
+  </div>
+
+  <!-- ── TAB: OVERVIEW ─────────────────────────────────────────── -->
+  <div id="tab-overview" class="tab-content active">
+    <div class="section-heading">📌 Key Metrics</div>
+    <div class="feature-grid">
+      <div class="feature-card green">
+        <div class="fc-icon">📖</div>
+        <div class="fc-body"><p>Total Issued</p><h2 id="m-total-issued">—</h2><small>Currently borrowed</small></div>
+      </div>
+      <div class="feature-card red">
+        <div class="fc-icon">⚠️</div>
+        <div class="fc-body"><p>Overdue Books</p><h2 id="m-overdue-count">—</h2><small>Past due date</small></div>
+      </div>
+      <div class="feature-card blue">
+        <div class="fc-icon">👥</div>
+        <div class="fc-body"><p>Active Borrowers</p><h2 id="m-active-users">—</h2><small>Students with loans</small></div>
+      </div>
+      <div class="feature-card amber">
+        <div class="fc-icon">💰</div>
+        <div class="fc-body"><p>Outstanding Fines</p><h2 id="m-fines-pool">—</h2><small>Unpaid balance</small></div>
+      </div>
+    </div>
+
+    <div class="section-heading">📊 Dashboard Panels</div>
+    <div class="dash-body">
+      <div class="dash-left">
+        <div class="panel-box">
+          <h3>🏆 Most Borrowed Books</h3>
+          <div class="rank-list" id="popularTitlesContainer"><p class="muted">Loading…</p></div>
+        </div>
+        <div class="panel-box">
+          <h3>🚨 Defaulters List</h3>
+          <div class="tbl-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Student ID</th><th>Full Name</th><th>Book Title</th><th>Overdue</th></tr></thead>
+              <tbody id="defaulterTableBody"><tr><td colspan="4" class="tc muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-box">
+          <h3>📅 Daily Transactions <small style="font-weight:400;color:var(--muted);font-size:.78rem">(last 14 days)</small></h3>
+          <div id="dailyTxContainer"><p class="muted">Loading…</p></div>
+        </div>
+      </div>
+      <div class="dash-right">
+        <div class="panel-box">
+          <h3>📦 Inventory</h3>
+          <div class="summary-row"><span>Total Registered</span><strong id="inv-total-count">—</strong></div>
+          <div class="summary-row"><span>Available on Shelf</span><strong id="inv-shelf-count" style="color:var(--primary)">—</strong></div>
+          <div class="summary-row"><span>Currently Borrowed</span><strong id="inv-borrowed-count">—</strong></div>
+          <div class="summary-row"><span>Active Students</span><strong id="m-active-students">—</strong></div>
+          <div class="summary-row"><span>Logs Today</span><strong id="m-logs-today">—</strong></div>
+        </div>
+        <div class="panel-box">
+          <h3>💵 Fine Collection</h3>
+          <div class="summary-row"><span>Outstanding</span><strong id="fine-outstanding-val" style="color:var(--danger)">—</strong></div>
+          <div class="summary-row"><span>Total Collected</span><strong id="fine-collected-val" style="color:var(--primary)">—</strong></div>
+        </div>
+        <div class="panel-box">
+          <h3>🔄 Recent Activity</h3>
+          <div class="tbl-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Student</th><th>Book</th><th>Status</th></tr></thead>
+              <tbody id="activityBody"><tr><td colspan="3" class="tc muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-box">
+          <h3>🏢 Branch Utilisation</h3>
+          <div id="branchStatsContainer"><p class="muted">Loading…</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: ANALYTICS ───────────────────────────────────────── -->
+  <div id="tab-analytics" class="tab-content">
+    <div class="two-col">
+      <div>
+        <div class="panel-box" style="margin-bottom:1.25rem">
+          <h3>🎓 Department Statistics</h3>
+          <div class="tbl-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Department</th><th>Active Borrowers</th><th>Total Borrows</th><th>Total Fines</th></tr></thead>
+              <tbody id="deptStatsBody"><tr><td colspan="4" class="tc muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel-box">
+          <h3>📋 Fine Trends (Monthly)</h3>
+          <div class="tbl-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Month</th><th>Fines Issued</th><th>Total Amount</th><th>Collected</th></tr></thead>
+              <tbody id="fineTrendsBody"><tr><td colspan="4" class="tc muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel-box" style="margin-bottom:1.25rem">
+          <h3>⏰ Peak Borrowing Hours</h3>
+          <div id="peakHoursContainer"><p class="muted">Loading…</p></div>
+        </div>
+        <div class="panel-box">
+          <h3>⭐ Most Active Students</h3>
+          <div id="activeStudentsContainer"><p class="muted">Loading…</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: STUDENTS ────────────────────────────────────────── -->
+  <div id="tab-students" class="tab-content">
+    <div class="panel-box">
+      <h3>👥 Student Management</h3>
+      <div class="search-row">
+        <input type="text" id="studentSearch" placeholder="Search by Student ID or Name…"/>
+      </div>
+      <div class="tbl-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Dept</th><th>Sem</th><th>Role</th><th>Status</th><th>Borrows</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="studentsTableBody"><tr><td colspan="9" class="tc muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: BOOKS ────────────────────────────────────────────── -->
+  <div id="tab-books" class="tab-content">
+    <div class="two-col">
+      <div class="panel-box">
+        <h3>➕ Add New Book</h3>
+        <form id="addBookForm" class="admin-form" autocomplete="off">
+          <div class="row2">
+            <div><label>ISBN</label><input type="text" id="b-isbn" placeholder="978-XXXXXXXXXX" required/></div>
+            <div><label>QR Code</label><input type="text" id="b-qr" placeholder="Unique QR identifier" required/></div>
+          </div>
+          <label>Title</label><input type="text" id="b-title" placeholder="Book title" required/>
+          <label>Author</label><input type="text" id="b-author" placeholder="Author name" required/>
+          <div class="row3">
+            <div><label>Category</label><input type="text" id="b-category" placeholder="e.g. Algorithms" required/></div>
+            <div><label>Shelf</label><input type="text" id="b-shelf" placeholder="e.g. A-12"/></div>
+            <div>
+              <label>Branch</label>
+              <select id="b-branch">
+                <option value="1">Main Library</option>
+                <option value="2">CS&amp;IT Branch</option>
+                <option value="3">Engineering Branch</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary submit-btn">Add Book</button>
+          <div id="bookAddMsg" class="form-msg"></div>
+        </form>
+      </div>
+      <div class="panel-box">
+        <h3>📦 Inventory Status</h3>
+        <p style="font-size:.86rem;color:var(--muted);line-height:1.7;margin-bottom:1rem">QR codes must be globally unique. A book can only be deleted when not currently issued.</p>
+        <div class="summary-row"><span>Total Books</span><strong id="books-tab-total">—</strong></div>
+        <div class="summary-row"><span>Available</span><strong id="books-tab-available" style="color:var(--primary)">—</strong></div>
+        <div class="summary-row"><span>Issued</span><strong id="books-tab-issued">—</strong></div>
+      </div>
+    </div>
+    <div class="panel-box" style="margin-top:1.25rem">
+      <h3>📋 All Books</h3>
+      <div class="search-row">
+        <input type="text" id="bookSearchAdmin" placeholder="Search title, author, ISBN…"/>
+        <button class="btn-ghost" id="bookSearchAdminBtn" style="padding:.62rem 1rem">Search</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="admin-table">
+          <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th>Branch</th><th>Shelf</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="adminBooksBody"><tr><td colspan="8" class="tc muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: ADMINS ───────────────────────────────────────────── -->
+  <div id="tab-admins" class="tab-content">
+    <div class="two-col-equal" style="margin-bottom:1.25rem">
+      <!-- Add Admin Form -->
+      <div class="panel-box">
+        <h3>➕ Add New Admin</h3>
+        <form id="addAdminForm" class="admin-form" autocomplete="off">
+          <div class="row2">
+            <div><label>Admin ID</label><input type="text" id="a-id" placeholder="e.g. ADMIN-004" required/></div>
+            <div><label>Role</label>
+              <select id="a-role">
+                <option value="librarian">Librarian</option>
+                <option value="staff">Staff</option>
+                <option value="super_admin">Super Admin</option>
+              </select>
+            </div>
+          </div>
+          <label>Full Name</label><input type="text" id="a-name" placeholder="Full name" required/>
+          <label>Email</label><input type="email" id="a-email" placeholder="admin@ssuet.edu.pk" required/>
+          <div class="row2">
+            <div><label>Phone</label><input type="text" id="a-phone" placeholder="Optional"/></div>
+            <div><label>Password</label><input type="password" id="a-password" placeholder="Min 8 chars" required/></div>
+          </div>
+          <button type="submit" class="btn-primary submit-btn">Create Admin</button>
+          <div id="adminAddMsg" class="form-msg"></div>
+        </form>
+      </div>
+      <!-- Admin Info Panel -->
+      <div class="panel-box">
+        <h3>ℹ️ About Admin Accounts</h3>
+        <p style="font-size:.86rem;color:var(--muted);line-height:1.75">
+          Admin accounts are <strong>separate</strong> from student accounts and stored in the
+          <code>admins</code> table. They cannot borrow books.<br><br>
+          <strong>Roles:</strong><br>
+          • <strong>Super Admin</strong> — full system access<br>
+          • <strong>Librarian</strong> — manage books, transactions &amp; students<br>
+          • <strong>Staff</strong> — view-only access to reports<br><br>
+          The primary <code>ADMIN-001</code> account cannot be deleted.
+        </p>
+      </div>
+    </div>
+    <!-- Admins Table -->
+    <div class="panel-box">
+      <h3>🔐 All Admin Accounts</h3>
+      <div class="tbl-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Admin ID</th><th>Full Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Last Login</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="adminsTableBody"><tr><td colspan="8" class="tc muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: LOGS ─────────────────────────────────────────────── -->
+  <div id="tab-logs" class="tab-content">
+    <div class="panel-box">
+      <h3>🗂 Activity Logs</h3>
+      <div class="filter-row">
+        <label>Filter:</label>
+        <select id="logActionFilter">
+          <option value="">All Actions</option>
+          <option value="LOGIN">LOGIN</option>
+          <option value="LOGOUT">LOGOUT</option>
+          <option value="FAILED_LOGIN">FAILED_LOGIN</option>
+          <option value="SIGNUP">SIGNUP</option>
+          <option value="BOOK_ISSUE">BOOK_ISSUE</option>
+          <option value="BOOK_RETURN">BOOK_RETURN</option>
+          <option value="FINE_PAYMENT">FINE_PAYMENT</option>
+          <option value="BOOK_ADD">BOOK_ADD</option>
+          <option value="BOOK_DELETE">BOOK_DELETE</option>
+          <option value="STUDENT_STATUS_UPDATE">STUDENT_STATUS_UPDATE</option>
+          <option value="ADMIN_CREATE">ADMIN_CREATE</option>
+          <option value="ADMIN_UPDATE">ADMIN_UPDATE</option>
+          <option value="ADMIN_DELETE">ADMIN_DELETE</option>
+          <option value="RATE_LIMIT_HIT">RATE_LIMIT_HIT</option>
+        </select>
+        <button class="btn-ghost" id="logsRefreshBtn" style="padding:.45rem .9rem">↻ Refresh</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="admin-table">
+          <thead><tr><th>#</th><th>Student ID</th><th>Action</th><th>Detail</th><th>IP</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody id="logsTableBody"><tr><td colspan="7" class="tc muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="logsPagination"></div>
+    </div>
+  </div>
+
+</div><!-- .admin-page -->
+<script src="/js/app.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

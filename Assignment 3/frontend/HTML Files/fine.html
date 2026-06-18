@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Fines — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks"></nav>
+</header>
+
+<main class="container">
+  <section class="welcome">
+    <h1>My Fines</h1>
+    <p class="muted" id="stuNameBadge"></p>
+  </section>
+
+  <div class="wrapper wide">
+    <div class="summary-box">
+      <span>Total Outstanding:</span>
+      <strong id="totalOutstanding" style="color:var(--danger)">Rs. 0.00</strong>
+    </div>
+    <div class="table-wrap table-wrap--wide">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Book</th><th>Date Issued</th><th>Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody id="fineTableBody">
+          <tr><td colspan="5" class="muted" style="text-align:center">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="/js/app.js"></script>
+<script src="/js/fine.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SSUET Digital Library — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-bg">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="logo">SSUET</div>
+      <div>
+        <h1>Digital Library</h1>
+        <p>CS &amp; IT Department</p>
+      </div>
+    </div>
+    <h2>Student Login</h2>
+    <form id="loginForm">
+      <label>University ID</label>
+      <input type="text" id="student_id" placeholder="e.g. CS-2021-045" required autocomplete="username"/>
+      <label>Password</label>
+      <div style="position:relative">
+        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" style="width:100%;box-sizing:border-box;padding-right:2.5rem"/>
+        <span id="togglePwd" style="position:absolute;right:.7rem;top:50%;transform:translateY(-50%);cursor:pointer;opacity:.5;font-size:.9rem" title="Show/hide">👁</span>
+      </div>
+      <button type="submit" class="btn-primary" id="loginBtn">Sign in</button>
+      <p class="err" id="err"></p>
+    </form>
+    <p class="hint">Demo: <code>CS-2021-045</code> / <code>password123</code> &nbsp;|&nbsp; Admin: <code>ADMIN-001</code> / <code>admin123</code><br>
+    No account? <a href="/">Sign up</a></p>
+  </div>
+
+<script>
+const API_BASE = '';
+async function api(path, method='GET', body) {
+  const headers = {'Content-Type':'application/json'};
+  const token = localStorage.getItem('token');
+  if (token) headers['Authorization'] = 'Bearer '+token;
+  const res  = await fetch(API_BASE+path,{method,headers,body:body?JSON.stringify(body):undefined});
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok || data.success===false) throw new Error(data.error||'HTTP '+res.status);
+  return data;
+}
+
+document.getElementById('togglePwd').onclick = () => {
+  const p = document.getElementById('password');
+  p.type = p.type === 'password' ? 'text' : 'password';
+};
+
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('loginBtn');
+  const err = document.getElementById('err');
+  err.textContent = '';
+  btn.textContent = 'Signing in…';
+  btn.disabled = true;
+  try {
+    const res = await api('/api/auth/login','POST',{
+      student_id: document.getElementById('student_id').value.trim(),
+      password:   document.getElementById('password').value,
+    });
+    localStorage.setItem('token',   res.token);
+    localStorage.setItem('student', JSON.stringify(res.student));
+    // Role-based redirect
+    if (res.student.role === 'admin') {
+      location.href = '/admin.html';
+    } else {
+      location.href = '/dashboard.html';
+    }
+  } catch (ex) {
+    err.textContent = ex.message;
+    btn.textContent = 'Sign in';
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

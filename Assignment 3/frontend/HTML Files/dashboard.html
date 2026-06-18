@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Dashboard — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<!-- Early auth + role guard — runs before any content renders -->
+<script>
+  (function() {
+    var token = localStorage.getItem('token');
+    var stu   = JSON.parse(localStorage.getItem('student') || 'null');
+    if (!token || !stu) { location.replace('/login'); }
+    else if (stu.role === 'admin') { location.replace('/admin.html'); }
+  })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks">
+    <a href="/dashboard.html" class="active">Dashboard</a>
+    <a href="/scan.html">Scan QR</a>
+    <a href="/books.html">Books</a>
+    <a href="/return.html">Return</a>
+    <a href="/fine.html">Fines</a>
+    <a href="/notification.html">Alerts</a>
+    <a href="/transaction.html">History</a>
+    <a href="#" id="logoutBtn">Logout</a>
+  </nav>
+</header>
+
+<main class="container">
+  <section class="welcome">
+    <h1>Welcome, <span id="stuName">…</span></h1>
+    <p id="stuMeta" class="muted"></p>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>Currently Issued (<span id="activeCount">0</span>/3)</h2>
+      <div id="activeList" class="loan-list"><p class="muted">Loading…</p></div>
+    </div>
+    <div class="card">
+      <h2>Quick Actions</h2>
+      <p class="muted" style="margin-bottom:.5rem">Scan or enter a QR code to borrow a book instantly.</p>
+      <a href="/scan.html" class="btn-primary block" style="margin-bottom:.6rem">📷&ensp;Scan QR Code</a>
+      <a href="/books.html" class="btn-ghost block">📚&ensp;Browse Catalog</a>
+    </div>
+  </section>
+
+  <!-- AI Recommendations -->
+  <section class="card" id="recSection">
+    <h2>📖 Recommended For You</h2>
+    <p class="muted" style="margin-bottom:.8rem">Based on your borrowing history, department, and semester.</p>
+    <div id="recList" class="rec-grid"><p class="muted">Loading recommendations…</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Transaction History</h2>
+    <div class="table-wrap table-wrap--wide">
+      <table class="tbl">
+        <thead>
+          <tr><th>Txn ID</th><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr>
+        </thead>
+        <tbody id="historyBody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/js/app.js"></script>
+<script>
+(async () => {
+  const stu = JSON.parse(localStorage.getItem('student') || 'null');
+  if (!stu) { localStorage.clear(); location.href = '/login'; return; }
+
+  document.getElementById('stuName').textContent = stu.name;
+  document.getElementById('stuMeta').textContent  = stu.id + ' · ' + stu.department + ' · Semester ' + (stu.semester || '');
+
+  // Wire logout
+  document.getElementById('logoutBtn').addEventListener('click', e => {
+    e.preventDefault(); handleLogout();
+  });
+
+  // Active loans
+  try {
+    const a = await api('/api/my/active');
+    document.getElementById('activeCount').textContent = a.loans.length;
+    document.getElementById('activeList').innerHTML = a.loans.length === 0
+      ? '<p class="muted">No active loans.</p>'
+      : a.loans.map(l => `
+          <div class="loan ${l.is_overdue ? 'overdue' : ''}">
+            <div>
+              <strong>${l.title}</strong><br/>
+              <small class="muted">${l.author}</small><br/>
+              <small class="muted">${l.branch_name || ''} · Due: ${new Date(l.due_date).toLocaleDateString()}
+                ${l.is_overdue ? ' — <span style="color:var(--danger);font-weight:600">OVERDUE</span>' : ''}
+              </small>
+            </div>
+            <button class="btn-ghost" onclick="returnBook('${l.transaction_id}')">Return</button>
+          </div>`).join('');
+  } catch (e) {
+    document.getElementById('activeList').innerHTML = `<p class="muted" style="color:var(--danger)">Error: ${e.message}</p>`;
+  }
+
+  // AI Recommendations
+  try {
+    const r = await api('/api/my/recommendations');
+    if (r.recommendations && r.recommendations.length > 0) {
+      document.getElementById('recList').innerHTML = r.recommendations.map(b => `
+        <div class="rec-card">
+          <div class="rec-tag">${b.reason}</div>
+          <strong>${b.title}</strong>
+          <span class="muted">${b.author}</span>
+          <span class="badge" style="background:var(--bg);color:var(--muted);font-size:.7rem">${b.category}</span>
+        </div>`).join('');
+    } else {
+      document.getElementById('recList').innerHTML = '<p class="muted">Borrow a few books to get personalised recommendations.</p>';
+    }
+  } catch(e) {
+    document.getElementById('recList').innerHTML = '<p class="muted">Could not load recommendations.</p>';
+  }
+
+  // History
+  try {
+    const h = await api('/api/my/history');
+    document.getElementById('historyBody').innerHTML = h.history.length === 0
+      ? '<tr><td colspan="6" class="muted">No history.</td></tr>'
+      : h.history.map(t => `
+          <tr>
+            <td><code>${t.transaction_id}</code></td>
+            <td>${t.title}</td>
+            <td>${new Date(t.issue_date).toLocaleDateString()}</td>
+            <td>${new Date(t.due_date).toLocaleDateString()}</td>
+            <td>${t.return_date ? new Date(t.return_date).toLocaleDateString() : '—'}</td>
+            <td><span class="badge ${t.status}">${t.status}</span></td>
+          </tr>`).join('');
+  } catch (e) {
+    document.getElementById('historyBody').innerHTML = `<tr><td colspan="6" class="muted" style="color:var(--danger)">Error: ${e.message}</td></tr>`;
+  }
+
+})();
+
+async function returnBook(txn) {
+  if (!confirm('Return this book?')) return;
+  try {
+    const res = await api('/api/return','POST',{transaction_id: txn});
+    if (res.fine_generated > 0) {
+      alert(`Book returned. A fine of Rs. ${res.fine_generated.toFixed(2)} has been applied.`);
+    }
+    location.reload();
+  } catch (e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

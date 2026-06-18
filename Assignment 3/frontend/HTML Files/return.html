@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Return Book — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks"></nav>
+</header>
+
+<div class="sidebar-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/dashboard.html">🏠 Dashboard</a></li>
+      <li><a href="/scan.html">📷 Scan QR</a></li>
+      <li><a href="/books.html">📚 Books</a></li>
+      <li><a href="/return.html" class="active">↩ Return Book</a></li>
+      <li><a href="/fine.html">💳 Fines</a></li>
+      <li><a href="/notification.html">🔔 Alerts</a></li>
+      <li><a href="/transaction.html">📋 History</a></li>
+    </ul>
+  </aside>
+  <main class="main-content">
+    <h2>Return a Book</h2>
+    <p class="muted">Enter the transaction ID to process a return. You can find it on your dashboard.</p>
+
+    <div class="card" style="margin-top:1rem">
+      <form id="returnForm">
+        <label style="display:block;margin-bottom:.4rem;font-weight:600">Transaction ID</label>
+        <div style="display:flex;gap:.6rem;align-items:center">
+          <input type="text" id="txnInput" placeholder="e.g. TXN-9F1C2A77B5D34A12"
+                 style="flex:1;padding:.85rem 1.1rem;border:1px solid #ddd;border-radius:8px;font-size:1rem" required/>
+          <button type="submit" class="btn-primary" style="width:auto;margin-top:0;padding:.55rem 1rem;font-size:.85rem;white-space:nowrap">↩ Return</button>
+        </div>
+      </form>
+      <div id="feedbackMessage" style="display:none;margin-top:1rem;padding:1rem 1.2rem;border-radius:10px;border:1px solid #e5e7eb"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/return.js"></script>
+</body>
+</html>

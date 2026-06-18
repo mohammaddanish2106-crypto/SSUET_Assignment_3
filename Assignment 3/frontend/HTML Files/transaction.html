@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>History — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks"></nav>
+</header>
+
+<main class="container">
+  <section class="welcome">
+    <h1>Transaction History</h1>
+    <p class="muted" id="stuNameBadge"></p>
+  </section>
+  <div class="wrapper wide">
+    <div class="table-wrap table-wrap--wide">
+      <table>
+        <thead>
+          <tr><th>Transaction ID</th><th>Book</th><th>Author</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr>
+        </thead>
+        <tbody id="historyLogTableBody">
+          <tr><td colspan="7" class="muted" style="text-align:center">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="/js/app.js"></script>
+<script src="/js/transaction.js"></script>
+</body>
+</html>

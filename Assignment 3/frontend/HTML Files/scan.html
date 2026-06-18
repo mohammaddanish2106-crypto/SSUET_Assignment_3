@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Scan QR — SSUET Digital Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-inline">
+    <div class="logo sm">SSUET</div>
+    <strong>Digital Library</strong>
+  </div>
+  <nav id="navLinks"></nav>
+</header>
+
+<div class="sidebar-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/dashboard.html">🏠 Dashboard</a></li>
+      <li><a href="/scan.html" class="active">📷 Scan QR</a></li>
+      <li><a href="/books.html">📚 Books</a></li>
+      <li><a href="/return.html">↩ Return Book</a></li>
+      <li><a href="/fine.html">💳 Fines</a></li>
+      <li><a href="/notification.html">🔔 Alerts</a></li>
+      <li><a href="/transaction.html">📋 History</a></li>
+    </ul>
+  </aside>
+  <main class="main-content">
+    <h2>Issue a Book via QR Code</h2>
+    <p class="muted">Point your camera at a book's QR label, or type the code manually.</p>
+
+    <div class="card" style="margin-top:1rem">
+      <label style="display:block;margin-bottom:.4rem;font-weight:600">QR Code</label>
+      <div style="display:flex;gap:.6rem">
+        <input type="text" id="qrInput" placeholder="e.g. SSUET-LIB-CS-002"
+               style="flex:1;padding:.5rem .8rem;border:1px solid #ddd;border-radius:8px"/>
+        <button class="btn-primary" id="issueBtn">Issue Book</button>
+      </div>
+    </div>
+
+    <div id="result" style="display:none;margin-top:1rem;padding:1rem 1.2rem;border-radius:10px"></div>
+
+    <div class="card" style="margin-top:1rem">
+      <h3 style="margin-bottom:.6rem">Camera Scanner</h3>
+      <div id="reader" style="width:100%;max-width:400px"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/scan.js"></script>
+</body>
+</html>

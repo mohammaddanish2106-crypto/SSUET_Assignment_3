@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SSUET Digital Library — Sign Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-bg">
+  <div class="auth-card" style="max-width:480px">
+    <div class="brand">
+      <div class="logo">SSUET</div>
+      <div>
+        <h1>Digital Library</h1>
+        <p>CS &amp; IT Department</p>
+      </div>
+    </div>
+    <h2>Create Account</h2>
+    <form id="signupForm">
+      <label>Full Name</label>
+      <input type="text" id="name" placeholder="Muhammad Ali" required/>
+      <label>University ID</label>
+      <input type="text" id="student_id" placeholder="CS-2021-045" required/>
+      <label>Email</label>
+      <input type="email" id="email" placeholder="ali@ssuet.edu.pk" required/>
+      <label>Current Semester</label>
+      <select id="semester">
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7" selected>Semester 7</option>
+        <option value="8">Semester 8</option>
+      </select>
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Min. 8 characters" required minlength="8"/>
+      <label>Confirm Password</label>
+      <input type="password" id="confirm_password" placeholder="Re-enter password" required/>
+      <button type="submit" class="btn-primary" id="signupBtn">Create Account</button>
+      <p class="err" id="err"></p>
+    </form>
+    <p class="hint">Already registered? <a href="/login">Sign in</a></p>
+  </div>
+
+<script src="/js/signup.js"></script>
+</body>
+</html>
